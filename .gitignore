@@ -1,0 +1,8 @@
+build/
+*.tab.cpp
+*.tab.hpp
+lex.yy.cpp
+tontoSemantic
+tontoSemantic.exe
+*.o
+.DS_Store

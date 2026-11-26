@@ -1,0 +1,11 @@
+package Subkind_Incompleto
+
+kind ClassName
+subkind SubclassName1 specializes ClassName
+subkind SubclassName2 specializes ClassName
+
+// genset sem a restricao disjoint: padrao incompleto
+complete genset Kind_Subkind_Genset_Name {
+    general ClassName
+    specifics SubclassName1, SubclassName2
+}
