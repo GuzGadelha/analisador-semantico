@@ -7,7 +7,6 @@ namespace Tonto {
 
     namespace {
 
-        // Junta todas as classes de todos os pacotes numa lista só.
         std::vector<const OntoClass*> all_classes(const Ontology& ont) {
             std::vector<const OntoClass*> out;
             for (const auto& pkg : ont.get_packages()) {
@@ -32,7 +31,6 @@ namespace Tonto {
             return std::find(gs.restrictions.begin(), gs.restrictions.end(), kw) != gs.restrictions.end();
         }
 
-        // Procura um genset que generalize "general" e cujas filhas sejam "specifics".
         const GenSet* find_genset(const std::vector<const GenSet*>& gensets,
                                   const std::string& general,
                                   const std::vector<std::string>& specifics) {
@@ -50,6 +48,14 @@ namespace Tonto {
             return nullptr;
         }
 
+        bool genset_contains_specifics(const GenSet& gs, const std::vector<std::string>& specifics) {
+            for (const std::string& s : specifics) {
+                bool found = std::find(gs.specific_classes.begin(), gs.specific_classes.end(), s) != gs.specific_classes.end();
+                if (!found) return false;
+            }
+            return true;
+        }
+
     } // namespace
 
     std::vector<PatternResult> SemanticAnalyzer::analyze(const Ontology& ont) {
@@ -63,8 +69,6 @@ namespace Tonto {
         };
     }
 
-    // Subkind: uma kind com ao menos dois subkind specializings, num genset disjoint.
-    // "complete" é opcional; "disjoint" é a regra que vale para subkinds.
     PatternResult SemanticAnalyzer::validate_subkind(const Ontology& ont) {
         PatternResult r;
         r.patternName = "Subkind";
@@ -105,8 +109,6 @@ namespace Tonto {
         return r;
     }
 
-    // Phase: uma kind com ao menos dois phase specializings, num genset disjoint.
-    // "disjoint" é obrigatorio para fases; "complete" é opcional.
     PatternResult SemanticAnalyzer::validate_phase(const Ontology& ont) {
         PatternResult r;
         r.patternName = "Phase";
@@ -147,19 +149,103 @@ namespace Tonto {
         return r;
     }
 
-    PatternResult SemanticAnalyzer::validate_role(const Ontology&) {
+    // Role: uma kind com ao menos duas roles specializings, num genset complete.
+    // "complete" é opcional no texto; "disjoint" nao se aplica a roles.
+    PatternResult SemanticAnalyzer::validate_role(const Ontology& ont) {
         PatternResult r;
         r.patternName = "Role";
-        r.complete = false;
-        r.missing = "ainda nao implementado (parte da Pessoa 2)";
+
+        auto classes = all_classes(ont);
+        auto gensets = all_gensets(ont);
+
+        std::vector<std::string> roles;
+        std::string general;
+
+        for (const OntoClass* cls : classes) {
+            if (cls->stereotype == "role") {
+                roles.push_back(cls->name);
+                if (general.empty()) general = cls->parent_class;
+            }
+        }
+
+        if (roles.size() < 2) {
+            r.complete = false;
+            r.missing = "sao necessarias ao menos duas roles (encontrado " + std::to_string(roles.size()) + ")";
+            return r;
+        }
+
+        const GenSet* gs = find_genset(gensets, general, roles);
+        if (gs == nullptr) {
+            r.complete = false;
+            r.missing = "falta o genset que agrupe as roles sob " + general;
+            return r;
+        }
+
+        if (has_restriction(*gs, "disjoint")) {
+            r.complete = false;
+            r.missing = "disjoint nao se aplica a roles";
+            return r;
+        }
+
+        r.complete = true;
         return r;
     }
 
-    PatternResult SemanticAnalyzer::validate_rolemixin(const Ontology&) {
+    // RoleMixin: um roleMixin como general de um genset disjoint complete,
+    // com as roles nas specifics. As roles mantem seu specializes no kind original.
+    PatternResult SemanticAnalyzer::validate_rolemixin(const Ontology& ont) {
         PatternResult r;
         r.patternName = "RoleMixin";
-        r.complete = false;
-        r.missing = "ainda nao implementado (parte da Pessoa 2)";
+
+        auto classes = all_classes(ont);
+        auto gensets = all_gensets(ont);
+
+        std::string mixin;
+        for (const OntoClass* cls : classes) {
+            if (cls->stereotype == "roleMixin") {
+                mixin = cls->name;
+                break;
+            }
+        }
+
+        if (mixin.empty()) {
+            r.complete = false;
+            r.missing = "nenhum roleMixin encontrado";
+            return r;
+        }
+
+        std::vector<std::string> roles;
+        for (const OntoClass* cls : classes) {
+            if (cls->stereotype == "role") roles.push_back(cls->name);
+        }
+
+        const GenSet* gs = nullptr;
+        for (const GenSet* g : gensets) {
+            if (g->general_class == mixin) {
+                gs = g;
+                break;
+            }
+        }
+
+        if (gs == nullptr) {
+            r.complete = false;
+            r.missing = "falta o genset cujo general seja " + mixin;
+            return r;
+        }
+
+        if (!genset_contains_specifics(*gs, roles) || gs->specific_classes.size() < 2) {
+            r.complete = false;
+            r.missing = "o genset deve ter ao menos duas roles como specifics";
+            return r;
+        }
+
+        if (!has_restriction(*gs, "disjoint") || !has_restriction(*gs, "complete")) {
+            r.complete = false;
+            r.missing = "o genset do roleMixin deve ser disjoint e complete";
+            return r;
+        }
+
+        r.complete = true;
         return r;
     }
 
