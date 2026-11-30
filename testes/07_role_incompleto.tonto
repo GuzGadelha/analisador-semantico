@@ -1,0 +1,10 @@
+package Role_Incompleto
+
+kind ClassName
+role Role_Name1 specializes ClassName
+
+// falta uma segunda role: padrao incompleto
+complete genset Class_Role_Genset_Name {
+    general ClassName
+    specifics Role_Name1
+}
