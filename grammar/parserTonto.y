@@ -524,7 +524,6 @@ external_relation_decl:
 
 opt_rel_name:
       rel_identifier { $$ = $1; }
-    | class_identifier { $$ = $1; }
     | /* vazio */ { $$ = nullptr; }
     ;
 

@@ -84,6 +84,7 @@ RELATION_NAME      [a-z][a-zA-Z0-9_]*
 "extrinsicMode"        { yylval.sval = new std::string(yytext); return TOKEN_CLASS_STEREO; }
 "mode"                 { yylval.sval = new std::string(yytext); return TOKEN_CLASS_STEREO; }
 "quality"              { yylval.sval = new std::string(yytext); return TOKEN_CLASS_STEREO; }
+"relator"              { yylval.sval = new std::string(yytext); return TOKEN_CLASS_STEREO; }
 "historicalRole"       { yylval.sval = new std::string(yytext); return TOKEN_CLASS_STEREO; }
 "historicalRoleMixin"  { yylval.sval = new std::string(yytext); return TOKEN_CLASS_STEREO; }
 
