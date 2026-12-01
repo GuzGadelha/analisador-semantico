@@ -27,6 +27,16 @@ namespace Tonto {
             return out;
         }
 
+        std::vector<const Relation*> all_external_relations(const Ontology& ont) {
+            std::vector<const Relation*> out;
+            for (const auto& pkg : ont.get_packages()) {
+                for (const auto& rel : pkg.external_relations) {
+                    out.push_back(&rel);
+                }
+            }
+            return out;
+        }
+
         bool has_restriction(const GenSet& gs, const std::string& kw) {
             return std::find(gs.restrictions.begin(), gs.restrictions.end(), kw) != gs.restrictions.end();
         }
@@ -149,8 +159,6 @@ namespace Tonto {
         return r;
     }
 
-    // Role: uma kind com ao menos duas roles specializings, num genset complete.
-    // "complete" é opcional no texto; "disjoint" nao se aplica a roles.
     PatternResult SemanticAnalyzer::validate_role(const Ontology& ont) {
         PatternResult r;
         r.patternName = "Role";
@@ -191,8 +199,6 @@ namespace Tonto {
         return r;
     }
 
-    // RoleMixin: um roleMixin como general de um genset disjoint complete,
-    // com as roles nas specifics. As roles mantem seu specializes no kind original.
     PatternResult SemanticAnalyzer::validate_rolemixin(const Ontology& ont) {
         PatternResult r;
         r.patternName = "RoleMixin";
@@ -249,19 +255,104 @@ namespace Tonto {
         return r;
     }
 
-    PatternResult SemanticAnalyzer::validate_relator(const Ontology&) {
+    // Relator: uma classe relator com relacoes @mediation para ao menos duas
+    // roles (internas ao relator) e uma relacao @material externa ligando essas roles.
+    PatternResult SemanticAnalyzer::validate_relator(const Ontology& ont) {
         PatternResult r;
         r.patternName = "Relator";
-        r.complete = false;
-        r.missing = "ainda nao implementado (parte da Pessoa 3)";
+
+        auto classes = all_classes(ont);
+        auto externals = all_external_relations(ont);
+
+        const OntoClass* relator = nullptr;
+        for (const OntoClass* cls : classes) {
+            if (cls->stereotype == "relator") {
+                relator = cls;
+                break;
+            }
+        }
+
+        if (relator == nullptr) {
+            r.complete = false;
+            r.missing = "nenhuma classe relator encontrada";
+            return r;
+        }
+
+        // Mediations sao relacoes internas do relator apontando para roles.
+        std::vector<std::string> mediatedRoles;
+        for (const Relation& rel : relator->internal_relations) {
+            if (rel.stereotype == "mediation") {
+                mediatedRoles.push_back(rel.target_class);
+            }
+        }
+
+        if (mediatedRoles.size() < 2) {
+            r.complete = false;
+            r.missing = "o relator deve mediar ao menos duas roles (encontrado " + std::to_string(mediatedRoles.size()) + ")";
+            return r;
+        }
+
+        // A relacao material externa deve ligar duas classes que estao entre as roles mediadas.
+        bool hasMaterial = false;
+        for (const Relation* rel : externals) {
+            if (rel->stereotype != "material") continue;
+            bool srcIsRole = std::find(mediatedRoles.begin(), mediatedRoles.end(), rel->source_class) != mediatedRoles.end();
+            bool dstIsRole = std::find(mediatedRoles.begin(), mediatedRoles.end(), rel->target_class) != mediatedRoles.end();
+            if (srcIsRole && dstIsRole) {
+                hasMaterial = true;
+                break;
+            }
+        }
+
+        if (!hasMaterial) {
+            r.complete = false;
+            r.missing = "falta a relacao material (externa) entre as roles mediadas";
+            return r;
+        }
+
+        r.complete = true;
         return r;
     }
 
-    PatternResult SemanticAnalyzer::validate_mode(const Ontology&) {
+    // Mode: uma classe mode com @characterization e @externalDependence internas.
+    PatternResult SemanticAnalyzer::validate_mode(const Ontology& ont) {
         PatternResult r;
         r.patternName = "Mode";
-        r.complete = false;
-        r.missing = "ainda nao implementado (parte da Pessoa 3)";
+
+        auto classes = all_classes(ont);
+
+        const OntoClass* mode = nullptr;
+        for (const OntoClass* cls : classes) {
+            if (cls->stereotype == "mode") {
+                mode = cls;
+                break;
+            }
+        }
+
+        if (mode == nullptr) {
+            r.complete = false;
+            r.missing = "nenhuma classe mode encontrada";
+            return r;
+        }
+
+        bool hasCharacterization = false;
+        bool hasExternalDependence = false;
+        for (const Relation& rel : mode->internal_relations) {
+            if (rel.stereotype == "characterization") hasCharacterization = true;
+            if (rel.stereotype == "externalDependence") hasExternalDependence = true;
+        }
+
+        if (!hasCharacterization || !hasExternalDependence) {
+            r.complete = false;
+            std::string faltou;
+            if (!hasCharacterization) faltou += "@characterization";
+            if (!hasCharacterization && !hasExternalDependence) faltou += " e ";
+            if (!hasExternalDependence) faltou += "@externalDependence";
+            r.missing = "a mode deve ter " + faltou;
+            return r;
+        }
+
+        r.complete = true;
         return r;
     }
 

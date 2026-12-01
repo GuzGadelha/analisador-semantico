@@ -1,0 +1,13 @@
+package Relator_Incompleto
+
+kind ClassName1
+kind ClassName2
+
+role Role_Name1 specializes ClassName1
+role Role_Name2 specializes ClassName2
+
+relator Relator_Name {
+    @mediation [1..*] -- [1..*] Role_Name1
+}
+
+// so uma role mediada e sem relacao material: padrao incompleto
