@@ -126,10 +126,7 @@ element:
       }
     | instance_declaration
     | import_declaration
-    | error {
-          // Recuperação sintática a nível de construto
-          yyerrok;
-      }
+    | error TOKEN_RBRACE
     ;
 
 import_declaration:
@@ -221,9 +218,6 @@ class_member:
           }
       }
     | meta_attr_decl
-    | error {
-          yyerrok;
-      }
     ;
 
 attribute_decl:

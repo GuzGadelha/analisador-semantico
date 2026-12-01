@@ -15,16 +15,16 @@ void ErrorHandler::report_generic_error(int line, int col, const std::string& ms
     std::string tip = "Verifique a sintaxe em torno deste ponto. Certifique-se de que todas as chaves '{ }', parenteses '( )' e colchetes '[ ]' foram fechados corretamente.";
     
     // Heurísticas contextuais de tratamento de erros para a linguagem Tonto
-    if (msg.find("syntax error") != std::string::string::npos || msg.find("erro sintatico") != std::string::string::npos) {
-        if (msg.find("package") != std::string::string::npos) {
+    if (msg.find("syntax error") != std::string::npos || msg.find("erro sintatico") != std::string::npos) {
+        if (msg.find("package") != std::string::npos) {
             tip = "Declaracao de pacote incorreta. Cada ontologia Tonto deve iniciar com 'package <NomeDoPacote>' ou 'package <Nome> { ... }'.";
-        } else if (msg.find("genset") != std::string::string::npos || msg.find("where") != std::string::string::npos) {
+        } else if (msg.find("genset") != std::string::npos || msg.find("where") != std::string::npos) {
             tip = "Estrutura de generalizacao (genset) malformada. Use 'genset Nome { general Mae specifics Filha1, Filha2 }' ou 'genset Nome where Filha1, Filha2 specializes Mae'.";
-        } else if (msg.find("relation") != std::string::string::npos || msg.find("specializes") != std::string::string::npos) {
+        } else if (msg.find("relation") != std::string::npos || msg.find("specializes") != std::string::npos) {
             tip = "Verifique os operadores relacionais (-- , <>-- , --<> ou ..) e cardinalidades como [1] ou [1..*].";
-        } else if (msg.find("enum") != std::string::string::npos) {
+        } else if (msg.find("enum") != std::string::npos) {
             tip = "Classes enumeradas devem seguir o formato 'enum NomeEnum { Item1, Item2, ... }'.";
-        } else if (msg.find("datatype") != std::string::string::npos) {
+        } else if (msg.find("datatype") != std::string::npos) {
             tip = "Novos tipos estruturados devem ser declarados com 'datatype Nome { campo: tipo }'.";
         }
     }

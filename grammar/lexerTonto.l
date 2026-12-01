@@ -18,9 +18,10 @@ static int current_col = 1;
 
 %option noyywrap
 %option yylineno
+%option nounput
 
 CUSTOM_DATATYPE    [a-zA-Z]+"DataType"
-INSTANCE_NAME      [a-zA-Z][a-zA-Z_]*[0-9]+
+INSTANCE_NAME      [a-z][a-zA-Z_]*[0-9]+
 CLASS_NAME         [A-Z][a-zA-Z0-9_]*
 RELATION_NAME      [a-z][a-zA-Z0-9_]*
 
@@ -150,4 +151,8 @@ RELATION_NAME      [a-z][a-zA-Z0-9_]*
 void reset_lexer_coordinates() {
     current_col = 1;
     yylineno = 1;
+    yylloc.first_line = 1;
+    yylloc.last_line = 1;
+    yylloc.first_column = 1;
+    yylloc.last_column = 1;
 }
